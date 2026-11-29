@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TK vodovi kviz</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Space+Grotesk:wght@500;700&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: exam sheet on a desk. Controls strip on top, result panel appears above the sheet after grading. */
+:root{
+  --desk:#e4e8ee; --paper:#fffffe; --ink:#15181f; --muted:#5d6472; --line:#c9ced8;
+  --pen:#1b3fae; --ok:#12794a; --bad:#b3261e; --part:#9a6200;
+  --ui:#0d6c78; --ui-ink:#ffffff; --chip:#eef1f5; --chip-on:#0d6c78;
+  --serif:"Tinos","Times New Roman",Times,serif; --hand:"Caveat","Segoe Script",cursive; --ui-font:"Space Grotesk",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --desk:#10131a; --paper:#1a1f29; --ink:#e9ecf3; --muted:#a2a9b8; --line:#333a49;
+  --pen:#92b2ff; --ok:#4cc58a; --bad:#ff7d72; --part:#e6b24f;
+  --ui:#3fb7c4; --ui-ink:#07161a; --chip:#232a37; --chip-on:#3fb7c4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --desk:#10131a; --paper:#1a1f29; --ink:#e9ecf3; --muted:#a2a9b8; --line:#333a49;
+  --pen:#92b2ff; --ok:#4cc58a; --bad:#ff7d72; --part:#e6b24f;
+  --ui:#3fb7c4; --ui-ink:#07161a; --chip:#232a37; --chip-on:#3fb7c4; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--desk);color:var(--ink);font-family:var(--ui-font);padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.bar h1{font:700 17px/1.2 var(--ui-font);margin:0;letter-spacing:.01em}
+.bar small{display:block;color:var(--muted);font:500 12px/1.3 var(--ui-font);margin-top:2px}
+.diff{display:flex;gap:6px;flex-wrap:wrap}
+.diff button,.btn{font:600 13px var(--ui-font);border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+.diff button[aria-pressed="true"]{background:var(--chip-on);border-color:var(--chip-on);color:var(--ui-ink)}
+.btn.main{background:var(--ui);border-color:var(--ui);color:var(--ui-ink)}
+.btn:focus-visible,.diff button:focus-visible,.opt:focus-visible,.bl input:focus-visible{outline:2px solid var(--ui);outline-offset:2px}
+.dnote{width:100%;font:500 12.5px/1.4 var(--ui-font);color:var(--muted);margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* result */
+#res{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px}
+.rtop{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
+.grade{font:700 64px/1 var(--ui-font);min-width:1.1em;text-align:center}
+.g5{color:var(--ok)}.g4{color:var(--ok)}.g3{color:var(--part)}.g2{color:var(--part)}.g1{color:var(--bad)}
+.rtxt b{font:700 22px var(--ui-font)}
+.rtxt div{color:var(--muted);font:500 13px/1.5 var(--ui-font)}
+.meter{position:relative;height:14px;background:var(--chip);border-radius:7px;margin:34px 6px 28px;border:1px solid var(--line)}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ui);border-radius:7px 0 0 7px}
+.meter u{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px solid var(--muted);text-decoration:none}
+.meter u span{position:absolute;top:-20px;left:0;transform:translateX(-50%);font:700 12px var(--ui-font);color:var(--ink)}
+.meter u em{position:absolute;bottom:-18px;left:0;transform:translateX(-50%);font:500 11px var(--ui-font);color:var(--muted);font-style:normal;white-space:nowrap}
+.scale{overflow-x:auto;margin-top:6px}
+table.sc{border-collapse:collapse;width:100%;min-width:440px;font:500 13px var(--ui-font);font-variant-numeric:tabular-nums}
+table.sc th,table.sc td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line)}
+table.sc th:first-child,table.sc td:first-child{text-align:left}
+table.sc th{color:var(--muted);font-weight:600}
+table.sc .cur{background:color-mix(in srgb,var(--ui) 16%,transparent);font-weight:700}
+.best{color:var(--muted);font:500 12.5px var(--ui-font);margin:10px 0 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font:500 12.5px var(--ui-font);margin-top:10px}
+
+/* sheet */
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:28px clamp(16px,4vw,46px) 30px;font:400 17px/1.55 var(--serif);box-shadow:0 1px 0 var(--line),0 10px 28px rgba(0,0,0,.08)}
+.paper h2{font:700 21px var(--serif);text-align:center;margin:0 0 14px}
+.name{margin:0 0 18px}
+.q{display:flex;gap:8px;margin:0 0 9px;padding:3px 6px 3px 0;border-radius:4px}
+.q .n{flex:0 0 2.1em;text-align:right;font-weight:400}
+.q .body{flex:1;min-width:0}
+.q.ok{background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.q.bad{background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.q.part{background:color-mix(in srgb,var(--part) 11%,transparent)}
+.mark{flex:0 0 auto;font:700 12px var(--ui-font);align-self:flex-start;margin-top:5px;min-width:42px;text-align:right}
+.q.ok .mark{color:var(--ok)}.q.bad .mark{color:var(--bad)}.q.part .mark{color:var(--part)}
+.bl{display:inline-flex;flex-direction:column;vertical-align:bottom;max-width:100%}
+.bl input{font:700 21px/1.15 var(--hand);color:var(--pen);background:transparent;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:0 3px;height:1.35em;min-width:5ch;max-width:100%}
+.bl input::placeholder{color:transparent}
+.bl.ok input{border-bottom-color:var(--ok)}
+.bl.bad input{border-bottom-color:var(--bad);text-decoration:line-through;text-decoration-color:var(--bad)}
+.bl.part input{border-bottom-color:var(--part)}
+.fix{font:600 12.5px/1.2 var(--ui-font);color:var(--ok);padding:1px 3px 0}
+.rc{color:var(--muted);font-style:italic}
+.opt{font:inherit;color:inherit;background:transparent;border:2px solid transparent;border-radius:999px;padding:0 8px;margin:0 2px;cursor:pointer;line-height:1.35}
+.opt.rc{font-style:italic}
+.opt[aria-pressed="true"]{border-color:var(--pen);color:var(--pen);font-weight:700}
+.opt.right{border-color:var(--ok);color:var(--ok)}
+.opt.wrong{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.opt.key{border-color:var(--ok);border-style:dashed;color:var(--ok)}
+.foot{margin:14px 0 0;color:var(--muted)}
+.fn{margin:12px 0 0;font:500 12.5px/1.45 var(--ui-font);color:var(--muted)}
+@media (max-width:520px){.paper{font-size:16px}.grade{font-size:52px}.q .n{flex-basis:1.8em}.mark{min-width:30px}}
+@media (prefers-reduced-motion:no-preference){.meter i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="bar">
+    <div><h1>TK vodovi, test znanja</h1><small>Upiši odgovore, zaokruži a, b ili c, pa klikni Oceni.</small></div>
+    <div class="actions"><button class="btn main" id="go">Oceni test</button><button class="btn" id="reset">Obriši sve</button></div>
+    <div class="diff" id="diff" role="group" aria-label="Težina"></div>
+    <p class="dnote" id="dnote"></p>
+  </div>
+  <section id="res" hidden aria-live="polite"></section>
+  <article class="paper" id="paper">
+    <h2>TEST ZNANJA - TK vodovi</h2>
+    <p class="name">Ime i prezime: <span class="bl"><input id="ime" type="text" autocomplete="off" style="width:26ch" aria-label="Ime i prezime"></span></p>
+    <div id="qs"></div>
+    <p class="foot">Pitanja koja nisu posebno obe<span class="rc" title="Rekonstruisano, zaklonjeno na slici">ležena nose 1 poen.</span></p>
+    <p class="fn">Sivi kurziv je rekonstruisano po logici i materijalu, jer je taj deo bio zaklonjen na slici testa. Skala ocena je procena, pa je birana težina.</p>
+  </article>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- data ---------- */
+var R=function(t){return {rc:t}};
+var B=function(w,g,show){return {b:{w:w,g:g,show:show}}};
+var C=function(opts,ok){return {c:{opts:opts,ok:ok}}};
+var BR={br:1};
+var QS=[
+ {pts:2,swap:1,parts:["TK vodovi se prema mestu postavljanja dele na: uvlačne, ",B(14,[["podzemn"]],"podzemne"),", podvodne i ",B(18,[["vazdusn","samonosiv"]],"vazdušne (samonosive)")," (2p)"]},
+ {pts:2,swap:1,parts:["Informacija se od izvora do korisnika može preneti ",B(14,[["bezicn","radio","satelit"]],"bežično")," ili ",B(14,[["zican","kablovsk"]],"žičano")," (2p)"]},
+ {pts:1,parts:["Signal se najčešće prenosi kablovskim putem? ",C(["a) DA","b) NE"],0)]},
+ {pts:2,parts:["Oblici informacija u tk prenosu su: ",B(14,[["elektromagnet"]],"elektromagnetni")," talas, električni impuls i ",B(12,[["svetlosn","optick"]],"svetlosni")," signal (2p)"]},
+ {pts:2,swap:1,parts:["Oznaku kabla sačinjavaju: ",B(14,[["osnovn"]],"osnovna oznaka"),", oznaka konstrukcije jezgra i ",B(14,[["dopunsk"]],"dopunska oznaka")," (2p)"]},
+ {pts:1,parts:["Svi kablovi u telefoniji se prave od aluminijuma?: ",C(["a) DA","b) NE"],1)]},
+ {pts:2,swap:1,parts:["Slojevi tk voda su: provodnik, ",B(12,[["izolacij"]],"izolacija"),", ",B(12,[["omotac","omotas"]],"omotač")," i sloj armature. (2p)"]},
+ {pts:1,parts:["Osnovna oznaka za telekomunikacioni kabl sa optičkim vlaknima je: ",B(10,[["=to"]],"TO")]},
+ {pts:1,parts:["Koaksijalni kablovi su se koristili za povezivanje prijemnog i predajnog ",B(10,[["pcm"]],"PCM")," uređaja."]},
+ {pts:1,parts:["Preplatnički vodovi spajaju? ",B(34,[["preplatnik","korisnik"],["central","komutacion"]],"preplatnike sa komutacionim centrima (telefonskim centralama)")]},
+ {pts:1,parts:["Spojni vodovi spajaju? ",B(34,[["central","komutacion"]],"dve centrale (dva komutaciona centra) međusobno")]},
+ {pts:1,parts:["Pouzavanje se vrši zbog? ",B(30,[["preslusav"]],"smanjenja preslušavanja")]},
+ {pts:1,parts:["Osnovni element u pouzavanju je? ",B(26,[["zil","izolovan provodnik"]],"žila (izolovani provodnik)")]},
+ {pts:1,parts:["Četiri upredene žile zovu se? ",B(26,[["cetvork"]],"četvorka (zvezda četvorka)")]},
+ {pts:1,parts:["Dve i dve upredene parice su? ",B(26,[["=dm","dizel","martin"]],"DM (Dizel-Martinova) četvorka")]},
+ {pts:1,parts:["Uvod telefonske instalacije u zgradu ostvaruje se po pravilima TELEKOMA?",BR,C(["a) podzemnim kablom","b) vazdušnim kablom","c) optičkim kablom"],0)]},
+ {pts:1,parts:["Koliko vrsta kablovskih glava postoji: ",C(["a) dve","b) tri","c) četiri"],1)]},
+ {pts:1,parts:["Orman za unut. kab. izvod postavlja se u zid u priz. zgr. na visini? ",C(["a) 1,6 m","b) 2 m","c) 2,2 m"],0)]},
+ {pts:2,swap:1,parts:["U velikim stambenim zgradama sa više od 100 stanova prelaz na instalacione kablove vrši se pomoću ",B(18,[["razdelnik"]],"kablovskog razdelnika")," ili ",B(18,[["nastavak","nastavk","zavrsn"]],"završnog nastavka")," koji se postavljaju u prizemlju ili podrumu (2p)"]},
+ {pts:1,parts:["Predajnik PCM uređaja se postavlja? ",B(36,[["rack"],["razdelnik","central","prostorij"]],"u RACK orman u prostoriji glavnog razdelnika u telefonskoj centrali")]},
+ {pts:1,parts:["Prijemnik PCM uređaja se postavlja? ",B(26,[["izvodn"]],"u izvodni orman u zgradi")]},
+ {pts:1,parts:["Instalacione cevi služe za? ",B(36,[["mehanick","zastit"],["razvodjen","razvod","uvlac","provlac"]],"mehaničku zaštitu i lako razvođenje (uvlačenje) instalacionih vodova")]},
+ {pts:1,swap:1,parts:["Vrste ormana u telefonskoj instalaciji: ",B(12,[["izvodn"]],"izvodni"),", ",B(12,[["uvodn"]],"uvodni")," i ",B(12,[["razvodn"]],"razvodni")]},
+ {pts:2,swap:1,parts:["Vrste kutija u telefonskoj instalaciji: razvodne, ",B(14,[["uvodn"]],"uvodne"),", uvodni i ",B(14,[["prikljucn"]],"priključne")," (2p)"]},
+ {pts:1,parts:["Šta obezbeđuje ISDN mreža? ",B(36,[["digital"],["kraja do kraja","kraj"]],"digitalnu komunikaciju od kraja do kraja uz podršku širokog spektra TK usluga")]},
+ {pts:1,parts:["Ukupna brzina protoka informacija kod ISDN mreže je? ",C(["a) 128 kb/s",R("b) 144 kb/s"),R("c) 64 kb/s")],1)]},
+ {pts:1,parts:["Brzina B kanala kod ISDN mreže je? ",C(["a) 128 kb/s","b) 16 kb/s",R("c) 64 kb/s")],2)]},
+ {pts:1,parts:["Brzina D kanala kod ISDN mreže je? ",C(["a) 128 kb/s","b) 16 kb/s",R("c) 64 kb/s")],1)]},
+ {pts:1,parts:["Na kom principu rade optički kablovi? ",B(28,[["refleksij"]],"na principu totalne refleksije")]},
+ {pts:1,swap:0,parts:[R("Za prostiranje svetlosnog signala važno je da optičko vlakno ima")," ",B(10,[["jezgr"]],"jezgro")," ",R("kroz koje se prenosi")," ",B(18,[["svetlos","informacij","signal"]],"svetlosna informacija")," ",R("sa indeksom prelamanja n1 i")," ",B(12,[["omotac"]],"omotač jezgra")," ",R("sa indeksom prelamanja")," ",B(6,[["=n2"]],"n2 (n1 > n2)")]}
+];
+var TOTAL=QS.reduce(function(s,q){return s+q.pts},0);
+var DIFFS=[
+ {id:"easy",name:"Lako",t:[80,65,50,35],partial:true,typo:true,all:false,d:"Blaža skala, greške u kucanju se opraštaju, delimični odgovori nose delimične poene."},
+ {id:"avg",name:"Prosek",t:[90,75,60,50],partial:true,typo:true,all:false,d:"Uobičajena školska skala 90/75/60/50 procenata, greške u kucanju se opraštaju."},
+ {id:"hard",name:"Teško",t:[93,82,70,55],partial:false,typo:false,all:false,d:"Stroža skala, svako polje mora potpuno da stoji, bez grešaka u kucanju."},
+ {id:"strict",name:"Strogo",t:[96,88,78,65],partial:false,typo:false,all:true,d:"Najstroža skala, a pitanje sa više polja nosi poene samo ako su sva polja tačna."}
+];
+var NAMES={5:"odličan",4:"vrlo dobar",3:"dobar",2:"dovoljan",1:"nedovoljan"};
+var state={diff:"avg",graded:false};
+
+/* ---------- helpers ---------- */
+function norm(s){
+  return String(s||"").toLowerCase().replace(/đ/g,"dj").replace(/[čć]/g,"c").replace(/š/g,"s").replace(/ž/g,"z")
+    .replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+}
+function lev(a,b){
+  var m=a.length,n=b.length,d=[],i,j;
+  for(i=0;i<=m;i++){d[i]=[i]}
+  for(j=1;j<=n;j++){d[0][j]=j}
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1))}
+  return d[m][n];
+}
+function hit(ans,alt,typo){
+  var words=ans.split(" ");
+  if(alt.charAt(0)==="="){return words.indexOf(alt.slice(1))>=0}
+  if(ans.indexOf(alt)>=0)return true;
+  if(typo&&alt.length>=5&&alt.indexOf(" ")<0){
+    for(var i=0;i<words.length;i++){
+      if(words[i].length>=alt.length-1&&lev(words[i].slice(0,alt.length),alt)<=1)return true;
+    }
+  }
+  return false;
+}
+function blankScore(val,spec,df){
+  var a=norm(val);
+  if(!a)return 0;
+  var got=0;
+  spec.g.forEach(function(alts){
+    if(alts.some(function(x){return hit(a,x,df.typo)}))got++;
+  });
+  var r=got/spec.g.length;
+  return df.partial?r:(r===1?1:0);
+}
+function perms(n){
+  if(n===1)return [[0]];
+  var out=[];
+  perms(n-1).forEach(function(p){for(var i=0;i<=p.length;i++){var c=p.slice();c.splice(i,0,n-1);out.push(c)}});
+  return out;
+}
+function scoreQ(q,df){
+  var blanks=q.parts.filter(function(p){return p&&p.b}).map(function(p){return p.b});
+  var chs=q.parts.filter(function(p){return p&&p.c}).map(function(p){return p.c});
+  var el=q._el;
+  if(chs.length){
+    var sel=el.querySelector(".opt[aria-pressed='true']");
+    var ok=sel&&+sel.dataset.i===chs[0].ok;
+    return {frac:ok?1:0,blanks:[],choice:true};
+  }
+  var vals=[].map.call(el.querySelectorAll(".bl input"),function(i){return i.value});
+  var n=blanks.length,best=-1,bestMap=null,per=[];
+  var ps=q.swap?perms(n):[Array.apply(null,Array(n)).map(function(_,i){return i})];
+  ps.forEach(function(p){
+    var sc=0,arr=[];
+    for(var i=0;i<n;i++){var s=blankScore(vals[i],blanks[p[i]],df);arr.push(s);sc+=s}
+    if(sc>best){best=sc;bestMap=p;per=arr}
+  });
+  var frac=best/n;
+  if(df.all&&frac<1)frac=0;
+  return {frac:frac,blanks:per,map:bestMap,n:n};
+}
+function th(df,k){return df.t[k]}
+function gradeOf(pct,df){
+  if(pct>=df.t[0])return 5; if(pct>=df.t[1])return 4; if(pct>=df.t[2])return 3; if(pct>=df.t[3])return 2; return 1;
+}
+function minPts(pct){return Math.ceil(pct/100*TOTAL*2-1e-9)/2}
+function f1(x){return (Math.round(x*2)/2).toString().replace(".",",")}
+
+/* ---------- build ---------- */
+var qsEl=document.getElementById("qs");
+QS.forEach(function(q,idx){
+  var d=document.createElement("div");d.className="q";
+  var n=document.createElement("span");n.className="n";n.textContent=(idx+1)+".";d.appendChild(n);
+  var body=document.createElement("div");body.className="body";
+  q.parts.forEach(function(p){
+    if(typeof p==="string"){body.appendChild(document.createTextNode(p));return}
+    if(p.br){body.appendChild(document.createElement("br"));return}
+    if(p.rc){var s=document.createElement("span");s.className="rc";s.title="Rekonstruisano, zaklonjeno na slici";s.textContent=p.rc;body.appendChild(s);return}
+    if(p.b){
+      var w=document.createElement("span");w.className="bl";
+      var i=document.createElement("input");i.type="text";i.autocomplete="off";i.spellcheck=false;i.setAttribute("autocapitalize","off");
+      i.style.width=p.b.w+"ch";i.setAttribute("aria-label","Odgovor na pitanje "+(idx+1));
+      w.appendChild(i);body.appendChild(w);return;
+    }
+    if(p.c){
+      p.c.opts.forEach(function(o,k){
+        var b=document.createElement("button");b.type="button";b.className="opt";b.dataset.i=k;b.setAttribute("aria-pressed","false");
+        if(typeof o==="object"){b.className+=" rc";b.title="Rekonstruisano, zaklonjeno na slici";b.textContent=o.rc}else b.textContent=o;
+        b.addEventListener("click",function(){
+          var on=b.getAttribute("aria-pressed")==="true";
+          [].forEach.call(body.querySelectorAll(".opt"),function(x){x.setAttribute("aria-pressed","false")});
+          b.setAttribute("aria-pressed",on?"false":"true");
+          if(state.graded)clearMarks();
+        });
+        body.appendChild(b);
+        body.appendChild(document.createTextNode(" "));
+      });
+    }
+  });
+  d.appendChild(body);
+  var m=document.createElement("span");m.className="mark";d.appendChild(m);
+  q._el=d;qsEl.appendChild(d);
+});
+/* Enter moves to next field */
+qsEl.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;
+  e.preventDefault();
+  var all=[].slice.call(document.querySelectorAll("#paper input"));
+  var i=all.indexOf(e.target);if(i>=0&&all[i+1])all[i+1].focus();
+});
+qsEl.addEventListener("input",function(){if(state.graded)clearMarks()});
+
+/* ---------- difficulty ---------- */
+var dEl=document.getElementById("diff"),dNote=document.getElementById("dnote");
+function drawDiff(){
+  dEl.innerHTML="";
+  DIFFS.forEach(function(df){
+    var b=document.createElement("button");b.type="button";b.textContent=df.name;b.setAttribute("aria-pressed",String(state.diff===df.id));
+    b.addEventListener("click",function(){state.diff=df.id;drawDiff();if(state.graded)grade()});
+    dEl.appendChild(b);
+  });
+  dNote.textContent=cur().d+" Ukupno "+TOTAL+" bodova.";
+}
+function cur(){return DIFFS.filter(function(d){return d.id===state.diff})[0]}
+drawDiff();
+
+/* ---------- grading ---------- */
+var resEl=document.getElementById("res");
+function clearMarks(){
+  state.graded=false;resEl.hidden=true;
+  QS.forEach(function(q){
+    q._el.className="q";q._el.querySelector(".mark").textContent="";
+    [].forEach.call(q._el.querySelectorAll(".bl"),function(b){b.className="bl";var f=b.querySelector(".fix");if(f)f.remove()});
+    [].forEach.call(q._el.querySelectorAll(".opt"),function(o){o.classList.remove("right","wrong","key")});
+  });
+}
+function grade(){
+  var df=cur(),total=0;
+  QS.forEach(function(q){
+    var r=scoreQ(q,df),pts=r.frac*q.pts;total+=pts;
+    var el=q._el;
+    el.className="q "+(r.frac>=0.999?"ok":(r.frac>0?"part":"bad"));
+    el.querySelector(".mark").textContent=f1(pts)+"/"+q.pts;
+    var blanks=q.parts.filter(function(p){return p&&p.b}).map(function(p){return p.b});
+    var boxes=[].slice.call(el.querySelectorAll(".bl"));
+    if(r.map){
+      boxes.forEach(function(box,i){
+        var s=r.blanks[i];
+        var spec=blanks[r.map[i]];
+        box.className="bl "+(s>=0.999?"ok":(s>0?"part":"bad"));
+        var f=box.querySelector(".fix");if(f)f.remove();
+        if(s<0.999&&!(df.all&&r.frac===0&&s>=0.999)){var x=document.createElement("span");x.className="fix";x.textContent=spec.show;box.appendChild(x)}
+      });
+    }
+    if(r.choice){
+      var chs=q.parts.filter(function(p){return p&&p.c})[0].c;
+      [].forEach.call(el.querySelectorAll(".opt"),function(o){
+        var i=+o.dataset.i,on=o.getAttribute("aria-pressed")==="true";
+        o.classList.remove("right","wrong","key");
+        if(on&&i===chs.ok)o.classList.add("right");
+        else if(on)o.classList.add("wrong");
+        else if(i===chs.ok&&r.frac<1)o.classList.add("key");
+      });
+    }
+  });
+  var pct=total/TOTAL*100,g=gradeOf(pct,df);
+  state.graded=true;
+  try{
+    var k="tkkviz-best-"+df.id,old=JSON.parse(localStorage.getItem(k)||"null");
+    if(!old||total>old.p)localStorage.setItem(k,JSON.stringify({p:total,g:g}));
+  }catch(e){}
+  render(total,pct,g,df);
+}
+function render(total,pct,g,df){
+  var h='<div class="rtop"><div class="grade g'+g+'" aria-label="Ocena">'+g+'</div>'+
+    '<div class="rtxt"><b>'+NAMES[g]+'</b><div>'+f1(total)+' / '+TOTAL+' bodova, '+(Math.round(pct*10)/10).toString().replace(".",",")+'%<br>Težina: '+df.name+'</div></div></div>';
+  h+='<div class="meter" role="img" aria-label="Skala bodova"><i style="width:'+Math.min(100,pct)+'%"></i>';
+  [[3,"2"],[2,"3"],[1,"4"],[0,"5"]].forEach(function(p){
+    var t=df.t[p[0]];
+    h+='<u style="left:'+t+'%"><span>'+p[1]+'</span><em>'+f1(minPts(t))+'</em></u>';
+  });
+  h+='</div>';
+  h+='<div class="scale"><table class="sc"><thead><tr><th>Ocena</th>'+DIFFS.map(function(d){return '<th>'+d.name+'</th>'}).join('')+'</tr></thead><tbody>';
+  [[0,5],[1,4],[2,3],[3,2]].forEach(function(p){
+    h+='<tr><td>'+p[1]+' ('+NAMES[p[1]]+')</td>'+DIFFS.map(function(d){
+      return '<td class="'+(d.id===df.id?'cur':'')+'">od '+f1(minPts(d.t[p[0]]))+' b ('+d.t[p[0]]+'%)</td>';
+    }).join('')+'</tr>';
+  });
+  h+='<tr><td>1 (nedovoljan)</td>'+DIFFS.map(function(d){return '<td class="'+(d.id===df.id?'cur':'')+'">ispod '+f1(minPts(d.t[3]))+' b</td>'}).join('')+'</tr>';
+  h+='</tbody></table></div>';
+  var best="";
+  try{var o=JSON.parse(localStorage.getItem("tkkviz-best-"+df.id)||"null");if(o)best='Najbolji rezultat na težini '+df.name+': '+f1(o.p)+' / '+TOTAL+' (ocena '+o.g+').'}catch(e){}
+  if(best)h+='<p class="best">'+best+'</p>';
+  h+='<div class="legend"><span style="color:var(--ok)">zeleno: tačno</span><span style="color:var(--part)">žuto: delimično</span><span style="color:var(--bad)">crveno: netačno, tačan odgovor je ispisan ispod polja</span></div>';
+  resEl.innerHTML=h;resEl.hidden=false;
+}
+document.getElementById("go").addEventListener("click",function(){
+  grade();resEl.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+});
+document.getElementById("reset").addEventListener("click",function(){
+  [].forEach.call(document.querySelectorAll("#paper input"),function(i){i.value=""});
+  [].forEach.call(document.querySelectorAll(".opt"),function(o){o.setAttribute("aria-pressed","false")});
+  clearMarks();window.scrollTo({top:0});
+});
+})();
+</script>
+
+</body>
+</html>
